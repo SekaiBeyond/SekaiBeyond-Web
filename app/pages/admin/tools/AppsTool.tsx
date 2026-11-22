@@ -41,8 +41,8 @@ interface AppsToolProps {
 const KEY_SCOPE_LABELS: Record<ApiScope, {en: string; zh: string; descEn: string; descZh: string}> = {
     'events:read': {
         en: 'Read events', zh: '读取活动',
-        descEn: 'List every event, archived ones included, and look one up, along with the venues they\'re held at.',
-        descZh: '列出所有活动（包括已归档的活动）并查询单个活动，以及活动所在的场地。',
+        descEn: 'List every event, archived ones included, and look one up, along with their venues and tags.',
+        descZh: '列出所有活动（包括已归档的活动）并查询单个活动，以及活动的场地和标签。',
     },
     'team:read': {
         en: 'Read the team', zh: '读取团队',
