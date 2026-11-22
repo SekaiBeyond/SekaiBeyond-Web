@@ -49,7 +49,7 @@ import { isMembershipActive } from "../utils/membership";
 import { detectImageMime, isStorageUrl } from "../utils/storage";
 import { RESEND_QUEUE_CAP } from "../utils/config";
 import { contactEmailFor, type EmailTemplateDoc, savedTemplate } from "../utils/emailTemplate";
-import { eventLocationText, getEventDoc, readConInfo, RESERVED_ID_RE, soonestFirst, } from "../utils/events";
+import { getEventDoc, readConInfo, RESERVED_ID_RE, soonestFirst, venueRooms } from "../utils/events";
 import { db } from "../utils/firebase";
 import { isoOrNull } from "../utils/helpers";
 import { computeEmailQuotaInTxn, reserveQuotaInTxn, rollbackQuotaReservation } from "../utils/quota";
@@ -255,19 +255,11 @@ function whyNotOnSale(event: FoundEvent): ApiError | null {
     return null;
 }
 
-type Venues = Map<string, FirebaseFirestore.DocumentData>;
+const strs = (v: unknown): string[] => Array.isArray(v) ? v.filter((s): s is string => typeof s === "string") : [];
 
-async function venuesOf(events: FirebaseFirestore.DocumentSnapshot[]): Promise<Venues> {
-    const ids = [...new Set(events.map(snap => str(snap.data()?.venueId)).filter(Boolean))];
-    if (ids.length === 0) return new Map();
-    const snaps = await db.getAll(...ids.map(id => db.collection("venues").doc(id)));
-    return new Map(snaps.filter(snap => snap.exists).map(snap => [snap.id, snap.data()!]));
-}
-
-function eventJson(event: FoundEvent, venues: Venues) {
+function eventJson(event: FoundEvent) {
     const {snap, archived} = event;
     const data = snap.data()!;
-    const venue = venues.get(str(data.venueId));
     const shared = {
         id: snap.id,
         archived,
@@ -276,16 +268,15 @@ function eventJson(event: FoundEvent, venues: Venues) {
         titleCn: str(data.titleCn),
         description: str(data.description),
         descriptionCn: str(data.descriptionCn),
-        location: eventLocationText(data, venue, true),
-        locationCn: eventLocationText(data, venue, false),
         venueId: str(data.venueId),
+        roomIds: strs(data.roomIds),
         con: readConInfo(data.con),
     };
     if (archived) {
         return {
             ...shared,
             date: str(data.date),
-            tagIds: Array.isArray(data.tagIds) ? data.tagIds.filter((t: unknown) => typeof t === "string") : [],
+            tagIds: strs(data.tagIds),
             icon: str(data.icon),
             recapLink: str(data.recapLink),
             recapLinkCn: str(data.recapLinkCn),
@@ -374,10 +365,9 @@ async function listEvents(key: ApiKey): Promise<ApiReply> {
             db.collection("upcomingEvents").orderBy("startAt", "asc").get().then(snap => snap.docs),
             db.collection("pastEvents").orderBy("date", "desc").get().then(snap => snap.docs),
         ]);
-    const venues = await venuesOf([...upcoming, ...past]);
     const events = [
-        ...upcoming.map(snap => eventJson({archived: false, snap}, venues)),
-        ...past.map(snap => eventJson({archived: true, snap}, venues)),
+        ...upcoming.map(snap => eventJson({archived: false, snap})),
+        ...past.map(snap => eventJson({archived: true, snap})),
     ];
     return {status: 200, body: {events}};
 }
@@ -385,8 +375,35 @@ async function listEvents(key: ApiKey): Promise<ApiReply> {
 async function getEvent(key: ApiKey, eventId: string): Promise<ApiReply> {
     requireScope(key, "events:read");
     requireEventAccess(key, eventId);
-    const event = await findEvent(eventId);
-    return {status: 200, body: eventJson(event, await venuesOf([event.snap]))};
+    return {status: 200, body: eventJson(await findEvent(eventId))};
+}
+
+function venueJson(snap: FirebaseFirestore.DocumentSnapshot) {
+    const data = snap.data()!;
+    return {
+        id: snap.id,
+        name: str(data.nameEn),
+        nameCn: str(data.nameCn),
+        lat: typeof data.lat === "number" ? data.lat : 0,
+        lng: typeof data.lng === "number" ? data.lng : 0,
+        rooms: venueRooms(data).map(r => ({id: r.id, name: r.nameEn, nameCn: r.nameCn})),
+    };
+}
+
+async function listVenues(key: ApiKey): Promise<ApiReply> {
+    requireScope(key, "events:read");
+    const venues = (await db.collection("venues").get()).docs.map(venueJson)
+        .sort((a, b) => a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1));
+    return {status: 200, body: {venues}};
+}
+
+async function getVenue(key: ApiKey, venueId: string): Promise<ApiReply> {
+    requireScope(key, "events:read");
+    const notFound = new ApiError(404, "venue-not-found", "Venue not found.");
+    if (RESERVED_ID_RE.test(venueId)) throw notFound;
+    const snap = await db.collection("venues").doc(venueId).get();
+    if (!snap.exists) throw notFound;
+    return {status: 200, body: venueJson(snap)};
 }
 
 const TEAM_GROUPS: UserGroup[] = ["president", "core-staff", "staff"];
@@ -959,6 +976,8 @@ type Route =
     | {kind: "events"}
     | {kind: "event"; eventId: string}
     | {kind: "event-staff"; eventId: string}
+    | {kind: "venues"}
+    | {kind: "venue"; venueId: string}
     | {kind: "orders"; eventId: string}
     | {kind: "order"; eventId: string; orderId: string}
     | {kind: "link-request"; idOrCode: string}
@@ -975,6 +994,8 @@ const ROUTE_METHODS: Record<Route["kind"], string> = {
     events: "GET",
     event: "GET",
     "event-staff": "GET",
+    venues: "GET",
+    venue: "GET",
     orders: "POST",
     order: "GET",
     "link-request": "GET",
@@ -993,6 +1014,11 @@ function matchRoute(path: string, method: string): Route | null {
     if (segments.length === 2 && segments[1] === "token") return {kind: "token"};
     if (segments.length === 2 && segments[1] === "me") return {kind: "me"};
     if (segments.length === 2 && segments[1] === "team") return {kind: "team"};
+    if (segments[1] === "venues") {
+        const [, , venueId] = segments;
+        if (venueId === undefined) return {kind: "venues"};
+        return segments.length === 3 && SEGMENT_RE.test(venueId) ? {kind: "venue", venueId} : null;
+    }
     if (segments[1] === "link-requests") {
         const [, , idOrCode, sub] = segments;
         if (idOrCode === undefined || !SEGMENT_RE.test(idOrCode) || segments.length > 4) return null;
@@ -1033,6 +1059,10 @@ async function answer(
             return getEvent(key, route.eventId);
         case "event-staff":
             return listEventStaff(key, route.eventId);
+        case "venues":
+            return listVenues(key);
+        case "venue":
+            return getVenue(key, route.venueId);
         case "orders":
             return createOrder(key, route.eventId, req.body);
         case "order":

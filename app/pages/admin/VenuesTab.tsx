@@ -179,18 +179,17 @@ export const VenuesTab = forwardRef<LocationListHandle, VenuesTabProps>((
 
     const deleteVenue = async (venue: Venue) => {
         if (!confirm(isEnglish
-            ? `Delete venue "${venue.nameEn}"? Events set to it will keep its name and their rooms as their location text, but lose their parking guide.`
-            : `删除场地"${venue.nameEn}"？此场地的活动将以文字保留场地名称和房间作为地点，但会失去停车指南。`
+            ? `Delete venue "${venue.nameEn}"? Only a venue no event is at can be deleted.`
+            : `删除场地"${venue.nameEn}"？只有没有活动使用的场地才能删除。`
         )) return;
         setDeletingId(venue.id);
         try {
             await callDeleteVenue({venueId: venue.id});
             await afterSave();
-            await refreshEvents().catch(() => undefined);
             if (editingId === venue.id) setEditingId(null);
             showToast(isEnglish ? 'Venue deleted.' : '场地已删除。', 'warning');
-        } catch {
-            showToast(isEnglish ? 'Failed to delete venue.' : '删除场地失败。', 'error');
+        } catch (e) {
+            showToast(errorMessage(e, isEnglish ? 'Failed to delete venue.' : '删除场地失败。'), 'error');
         } finally {
             setDeletingId(null);
         }

@@ -34,7 +34,7 @@ import {
     validateUrl
 } from "../utils/validation";
 import { UW_BUILDING_CODE_RE, UW_LOT_CODE_RE } from "../utils/uwParking";
-import { eventLocationText, MAX_ROOMS, type Room, ROOM_ID_RE, venueRooms } from "../utils/events";
+import { MAX_ROOMS, type Room, ROOM_ID_RE, venueRooms } from "../utils/events";
 import { dropVenueParking, refreshVenueParking } from "./parking";
 
 async function readAdminUpload(request: CallableRequest): Promise<{
@@ -803,6 +803,8 @@ export const saveVenue = onCall({maxInstances: 10}, async (request) => {
         .catch(err => console.error("saveVenue: parking data not refreshed for", docId, err));
     return {eventsChanged};
 });
+const VENUE_USERS_NAMED = 3;
+
 export const deleteVenue = onCall({maxInstances: 10}, async (request) => {
     const uid = await requireAuth(request, "staff");
 
@@ -812,18 +814,18 @@ export const deleteVenue = onCall({maxInstances: 10}, async (request) => {
         const venueRef = db.collection("venues").doc(venueId);
         const venueSnap = await txn.get(venueRef);
         if (!venueSnap.exists) throw new HttpsError("not-found", "Venue not found.");
-        const using = await Promise.all(["upcomingEvents", "pastEvents"].map(col =>
-            txn.get(db.collection(col).where("venueId", "==", venueId))));
+        const using = (await Promise.all(["upcomingEvents", "pastEvents"].map(col =>
+            txn.get(db.collection(col).where("venueId", "==", venueId))))).flatMap(snap => snap.docs);
+        if (using.length > 0) {
+            const titles = using.slice(0, VENUE_USERS_NAMED).map(doc => `"${doc.data().title || doc.id}"`);
+            const more = using.length - titles.length;
+            throw new HttpsError("failed-precondition",
+                `${using.length === 1 ? "An event is" : `${using.length} events are`} still at this venue: `
+                + `${titles.join(", ")}${more > 0 ? ` and ${more} more` : ""}. `
+                + "Pick another venue for them, or none, before deleting it.");
+        }
 
         txn.delete(venueRef);
-        for (const doc of using.flatMap(snap => snap.docs)) {
-            txn.update(doc.ref, {
-                venueId: "",
-                roomIds: [],
-                location: eventLocationText(doc.data(), venueSnap.data(), true),
-                locationCn: eventLocationText(doc.data(), venueSnap.data(), false),
-            });
-        }
         txn.set(recordRef(), recordDoc("venue-delete", {
             ...performer(uid, callerSnap),
             venueName: venueSnap.data()?.nameEn ?? venueId,
