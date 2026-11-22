@@ -11,8 +11,6 @@ export interface UpcomingEvent {
     titleCn: string;
     description: string;
     descriptionCn: string;
-    location: string;
-    locationCn: string;
     venueId: string;
     roomIds: string[];
     startAt: Date;
@@ -39,8 +37,6 @@ const mapDoc = (docSnap: {id: string; data: () => DocumentData}): UpcomingEvent 
         titleCn: data.titleCn ?? '',
         description: data.description ?? '',
         descriptionCn: data.descriptionCn ?? '',
-        location: data.location ?? '',
-        locationCn: data.locationCn ?? '',
         venueId: data.venueId ?? '',
         roomIds: readRoomIds(data.roomIds),
         startAt: toDate(data.startAt) ?? new Date(),

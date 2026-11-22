@@ -822,8 +822,6 @@ export const getMyTickets = onCall({maxInstances: 20}, async (request) => {
             eventId: eventDoc.id,
             title: (eventData.title as string) ?? "",
             titleCn: (eventData.titleCn as string) ?? "",
-            location: (eventData.location as string) ?? "",
-            locationCn: (eventData.locationCn as string) ?? "",
             venueId: (eventData.venueId as string) ?? "",
             roomIds: Array.isArray(eventData.roomIds) ? eventData.roomIds : [],
             poster: (eventData.poster as string) ?? "",

@@ -109,10 +109,6 @@ export const onPastEventDeleted = onDocumentDeleted(
         }
     }
 );
-const NO_LOCATION_TEXT = {location: "", locationCn: ""};
-
-const locationTextUpdate = (venueId: string) => venueId ? NO_LOCATION_TEXT : {};
-
 function eventTimes(input: Record<string, unknown>): {startAt: Timestamp; endAt: Timestamp} {
     const startAtStr = validateInstant(input.startAt, "startAt");
     if (!startAtStr) throw new HttpsError("invalid-argument", "startAt is required.");
@@ -168,9 +164,9 @@ export const savePastEvent = onCall({maxInstances: 10}, async (request) => {
         const saved = {...data, roomIds: venueRoomIds, con, tagIds: keptTagIds};
         const ref = db.collection("pastEvents").doc(docId);
         if (eventId) {
-            txn.update(ref, {...saved, ...locationTextUpdate(venueId)});
+            txn.update(ref, saved);
         } else {
-            txn.set(ref, {...saved, ...NO_LOCATION_TEXT, published: false});
+            txn.set(ref, {...saved, published: false});
         }
         txn.set(recordRef(), recordDoc(eventId ? "event-edit" : "event-create", {
             ...performer(uid, callerSnap),
@@ -276,13 +272,13 @@ export const saveUpcomingEvent = onCall({maxInstances: 10}, async (request) => {
         const ref = db.collection("upcomingEvents").doc(docId);
         if (eventId) {
             txn.update(ref, {
-                ...data, ...locationTextUpdate(venueId),
+                ...data,
                 roomIds: venueRoomIds,
                 con,
                 published: wasPublished
             });
         } else {
-            txn.set(ref, {...data, ...NO_LOCATION_TEXT, roomIds: venueRoomIds, con, published: false});
+            txn.set(ref, {...data, roomIds: venueRoomIds, con, published: false});
         }
 
         for (const codeDoc of codesToDelete) {
@@ -474,8 +470,6 @@ export const archiveUpcomingEvent = onCall({maxInstances: 10}, async (request) =
             titleCn: eventData.titleCn ?? "",
             startAt,
             endAt,
-            location: eventData.location ?? "",
-            locationCn: eventData.locationCn ?? "",
             venueId: eventData.venueId ?? "",
             roomIds: Array.isArray(eventData.roomIds) ? eventData.roomIds : [],
             description: eventData.description ?? "",

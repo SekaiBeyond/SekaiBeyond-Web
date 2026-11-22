@@ -245,7 +245,6 @@ export const UpcomingEventsTab = forwardRef<UpcomingEventsTabHandle, UpcomingEve
                                 <VenueFormField
                                     value={form}
                                     onChange={({venueId, roomIds}) => setForm(f => ({...f, venueId, roomIds}))}
-                                    location={editingEvent?.location} locationCn={editingEvent?.locationCn}
                                 />
                                 <ImageUploadField
                                     label="Poster Image" labelCn="海报图片"

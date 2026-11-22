@@ -96,8 +96,8 @@ export function eventLocationText(
     venue: FirebaseFirestore.DocumentData | undefined,
     isEnglish: boolean,
 ): string {
+    if (!venue) return "";
     const pick = (en: unknown, cn: unknown) => isEnglish ? text(en) : (text(cn) || text(en));
-    if (!venue) return pick(event.location, event.locationCn);
     const roomIds: unknown[] = Array.isArray(event.roomIds) ? event.roomIds : [];
     const rooms = venueRooms(venue).filter(r => roomIds.includes(r.id)).map(r => pick(r.nameEn, r.nameCn));
     const name = pick(venue.nameEn, venue.nameCn);

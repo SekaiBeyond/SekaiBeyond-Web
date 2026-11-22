@@ -103,8 +103,6 @@ export function resolveVenueById(venueId: string | undefined, venues: Venue[]): 
 }
 
 interface EventLocationFields {
-    location: string;
-    locationCn: string;
     venueId: string;
     roomIds: string[];
 }
@@ -119,8 +117,7 @@ export function venueLocationName(venue: Venue, roomIds: string[], isEnglish: bo
 
 export function eventLocationDisplay(event: EventLocationFields, venues: Venue[], isEnglish: boolean): string {
     const venue = resolveVenueById(event.venueId, venues);
-    if (venue) return venueLocationName(venue, event.roomIds, isEnglish);
-    return localized(isEnglish, event.location, event.locationCn).trim();
+    return venue ? venueLocationName(venue, event.roomIds, isEnglish) : '';
 }
 
 export const readRoomIds = (raw: unknown): string[] =>

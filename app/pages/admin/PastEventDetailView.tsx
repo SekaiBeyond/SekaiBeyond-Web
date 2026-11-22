@@ -33,8 +33,6 @@ const toTicketEvent = (e: PastEvent): UpcomingEvent => ({
     titleCn: e.titleCn,
     description: e.description,
     descriptionCn: e.descriptionCn,
-    location: e.location,
-    locationCn: e.locationCn,
     venueId: e.venueId,
     roomIds: e.roomIds,
     startAt: e.startAt,

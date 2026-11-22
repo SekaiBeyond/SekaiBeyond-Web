@@ -376,8 +376,6 @@ export interface HeldTicketEvent {
     eventId: string;
     title: string;
     titleCn: string;
-    location: string;
-    locationCn: string;
     venueId: string;
     roomIds: string[];
     poster: string;

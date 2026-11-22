@@ -202,7 +202,6 @@ export const EventsTab = forwardRef<EventsTabHandle, EventsTabProps>(({
                 <VenueFormField
                     value={eventForm}
                     onChange={({venueId, roomIds}) => setEventForm(f => ({...f, venueId, roomIds}))}
-                    location={editingEvent?.location} locationCn={editingEvent?.locationCn}
                 />
                 <ImageUploadField
                     label={eventForm.isCon ? 'Poster' : 'Event Image'}

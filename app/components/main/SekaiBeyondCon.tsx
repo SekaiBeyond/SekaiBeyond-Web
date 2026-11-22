@@ -18,8 +18,6 @@ interface Edition {
     status: Status;
     startDay: string;
     when: (isEnglish: boolean) => string;
-    location: string;
-    locationCn: string;
     venueId: string;
     roomIds: string[];
     description: string;
@@ -70,8 +68,6 @@ export const SekaiBeyondCon = () => {
                 year: event.con.year,
                 status: now < start.getTime() ? 'upcoming' : now < end.getTime() ? 'live' : 'past',
                 ...editionDays(start, end),
-                location: event.location,
-                locationCn: event.locationCn,
                 venueId: event.venueId,
                 roomIds: event.roomIds,
                 description: event.description,
@@ -88,8 +84,6 @@ export const SekaiBeyondCon = () => {
                 year: event.con.year,
                 status: 'past',
                 ...editionDays(event.startAt, event.endAt),
-                location: event.location,
-                locationCn: event.locationCn,
                 venueId: event.venueId,
                 roomIds: event.roomIds,
                 description: event.description,

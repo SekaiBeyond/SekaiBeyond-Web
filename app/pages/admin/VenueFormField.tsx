@@ -10,15 +10,12 @@ interface VenuePick {
 interface VenueFormFieldProps {
     value: VenuePick;
     onChange: (next: VenuePick) => void;
-    location?: string;
-    locationCn?: string;
 }
 
-export const VenueFormField = ({value, onChange, location = '', locationCn = ''}: VenueFormFieldProps) => {
+export const VenueFormField = ({value, onChange}: VenueFormFieldProps) => {
     const {isEnglish} = useLanguage();
     const {venues} = useVenues();
     const venue = resolveVenueById(value.venueId, venues);
-    const leftover = localized(isEnglish, location, locationCn).trim();
 
     const toggleRoom = (roomId: string) => {
         if (!venue) return;
@@ -77,13 +74,9 @@ export const VenueFormField = ({value, onChange, location = '', locationCn = ''}
                         ? (isEnglish
                             ? 'The venue’s name and rooms show as the event’s location.'
                             : '场地名称和房间将作为活动地点显示。')
-                        : leftover
-                            ? (isEnglish
-                                ? `Shows “${leftover}” as its location until you pick a venue.`
-                                : `选择场地前，地点显示为“${leftover}”。`)
-                            : (isEnglish
-                                ? 'Pick a venue to show the event’s location. Add venues and their rooms in the Locations tab.'
-                                : '选择场地以显示活动地点。可在“场地管理”中添加场地及其房间。')}
+                        : (isEnglish
+                            ? 'Pick a venue to show the event’s location. Add venues and their rooms in the Locations tab.'
+                            : '选择场地以显示活动地点。可在“场地管理”中添加场地及其房间。')}
             </p>
         </>
     );

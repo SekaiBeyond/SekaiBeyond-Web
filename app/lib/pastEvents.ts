@@ -10,8 +10,6 @@ export interface PastEvent {
     titleCn: string;
     startAt: Date;
     endAt: Date;
-    location: string;
-    locationCn: string;
     venueId: string;
     roomIds: string[];
     description: string;
@@ -34,8 +32,6 @@ const cache = createCollectionCache<PastEvent>('pastEvents', docSnap => {
         titleCn: data.titleCn ?? '',
         startAt: toDate(data.startAt) ?? new Date(),
         endAt: toDate(data.endAt) ?? new Date(),
-        location: data.location ?? '',
-        locationCn: data.locationCn ?? '',
         venueId: data.venueId ?? '',
         roomIds: readRoomIds(data.roomIds),
         description: data.description ?? '',
