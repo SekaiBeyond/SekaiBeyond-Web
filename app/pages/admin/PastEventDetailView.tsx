@@ -6,6 +6,7 @@ import type { Tag } from '~/lib/tags';
 import type { UpcomingEvent } from '~/lib/upcomingEvents';
 import { eventLocationDisplay, type Venue } from '~/lib/venues';
 import { localized } from '~/lib/localized';
+import { formatSiteTime } from '~/lib/siteTime';
 import type { UserRecord } from './types';
 import { fetchEventAttendees, fetchEventStaff, type ShowToast } from './utils';
 import { ClaimCodeSection } from './ClaimCodeSection';
@@ -36,8 +37,8 @@ const toTicketEvent = (e: PastEvent): UpcomingEvent => ({
     locationCn: e.locationCn,
     venueId: e.venueId,
     roomIds: e.roomIds,
-    startAt: e.date ? new Date(e.date) : new Date(),
-    endAt: e.date ? new Date(e.date) : new Date(),
+    startAt: e.startAt,
+    endAt: e.endAt,
     poster: '',
     emailHeaderBg: '',
     posterCredit: '',
@@ -141,7 +142,12 @@ export const PastEventDetailView = ({
                     .filter((t): t is Tag => !!t)
                     .map(t => localized(isEnglish, t.name, t.nameCn))
                     .join(', ')}</span>
-                <span>{event.date}</span>
+                <span>
+                    {formatSiteTime(event.startAt, isEnglish, {
+                        year: 'numeric', month: 'long', day: 'numeric',
+                        hour: 'numeric', minute: 'numeric',
+                    })}
+                </span>
                 <span>{eventLocationDisplay(event, venues, isEnglish)}</span>
             </EventDetailHeader>
 

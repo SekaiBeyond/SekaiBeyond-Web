@@ -4,11 +4,13 @@ import { callSavePastEvent, callUploadAdminImage, errorMessage } from '~/lib/fir
 import type { PastEvent } from '~/lib/pastEvents';
 import type { Tag } from '~/lib/tags';
 import { useVenues } from '~/lib/venues';
+import { formatSiteTime, parseSiteTime, toDatetimeLocal } from '~/lib/siteTime';
 import { localized } from '~/lib/localized';
 import { refreshAfterSave, type ShowToast } from './utils';
 import { BilingualFormField } from './BilingualFormField';
 import { ListCard } from './CrudShell';
 import { ConEditionField } from './ConEditionField';
+import { EventTimeFields } from './EventTimeFields';
 import { EmptyRow } from './conContentShared';
 import { VenueFormField } from './VenueFormField';
 import { ImageUploadField } from './ImageUploadField';
@@ -32,7 +34,7 @@ export interface EventsTabHandle {
 type Section = 'con' | 'past';
 
 const emptyForm = () => ({
-    title: '', titleCn: '', tagIds: [] as string[], date: '',
+    title: '', titleCn: '', tagIds: [] as string[], startAt: '', endAt: '',
     venueId: '', roomIds: [] as string[],
     description: '', descriptionCn: '', icon: '', recapLink: '', recapLinkCn: '',
     isCon: false,
@@ -75,7 +77,7 @@ export const EventsTab = forwardRef<EventsTabHandle, EventsTabProps>(({
     const {conEvents, otherEvents} = useMemo(() => ({
         conEvents: pastEvents
             .filter(e => e.con)
-            .sort((a, b) => b.con!.year - a.con!.year || b.date.localeCompare(a.date)),
+            .sort((a, b) => b.con!.year - a.con!.year || b.startAt.getTime() - a.startAt.getTime()),
         otherEvents: pastEvents.filter(e => !e.con),
     }), [pastEvents]);
 
@@ -103,7 +105,7 @@ export const EventsTab = forwardRef<EventsTabHandle, EventsTabProps>(({
     const openEditEvent = (event: PastEvent) => {
         setEventForm({
             title: event.title, titleCn: event.titleCn, tagIds: event.tagIds,
-            date: event.date,
+            startAt: toDatetimeLocal(event.startAt), endAt: toDatetimeLocal(event.endAt),
             venueId: event.venueId, roomIds: event.roomIds,
             description: event.description, descriptionCn: event.descriptionCn, icon: event.icon,
             recapLink: event.recapLink, recapLinkCn: event.recapLinkCn,
@@ -116,10 +118,16 @@ export const EventsTab = forwardRef<EventsTabHandle, EventsTabProps>(({
         setScrollToForm(true);
     };
 
-    const canSave = !savingEvent && !!eventForm.title.trim() && !!eventForm.date.trim();
+    const canSave = !savingEvent && !!eventForm.title.trim() && !!eventForm.startAt && !!eventForm.endAt;
 
     const saveEvent = async () => {
         if (!canSave) return;
+        const startAt = parseSiteTime(eventForm.startAt);
+        const endAt = parseSiteTime(eventForm.endAt);
+        if (endAt <= startAt) {
+            showToast(isEnglish ? 'End time must be after start time.' : '结束时间必须晚于开始时间。', 'error');
+            return;
+        }
         setSavingEvent(true);
         try {
             let iconUrl = eventForm.icon;
@@ -133,7 +141,8 @@ export const EventsTab = forwardRef<EventsTabHandle, EventsTabProps>(({
                 title: eventForm.title,
                 titleCn: eventForm.titleCn,
                 tagIds: eventForm.isCon ? [] : eventForm.tagIds,
-                date: eventForm.date,
+                startAt: startAt.toISOString(),
+                endAt: endAt.toISOString(),
                 venueId: eventForm.venueId,
                 roomIds: eventForm.roomIds,
                 description: eventForm.description,
@@ -186,15 +195,10 @@ export const EventsTab = forwardRef<EventsTabHandle, EventsTabProps>(({
                         isEnglish={isEnglish}
                     />
                 )}
-                <label>
-                    <span>{isEnglish ? 'Date' : '日期'}</span>
-                    <input
-                        type="date"
-                        value={eventForm.date}
-                        onChange={e => setEventForm(f => ({...f, date: e.target.value}))}
-                        className="admin-input"
-                    />
-                </label>
+                <EventTimeFields
+                    value={eventForm}
+                    onChange={({startAt, endAt}) => setEventForm(f => ({...f, startAt, endAt}))}
+                />
                 <VenueFormField
                     value={eventForm}
                     onChange={({venueId, roomIds}) => setEventForm(f => ({...f, venueId, roomIds}))}
@@ -232,7 +236,7 @@ export const EventsTab = forwardRef<EventsTabHandle, EventsTabProps>(({
                 <ConEditionField
                     value={eventForm.isCon}
                     onChange={isCon => setEventForm(f => ({...f, isCon}))}
-                    date={eventForm.date}
+                    date={eventForm.startAt}
                 />
             </div>
             <div className="admin-btn-row">
@@ -273,7 +277,9 @@ export const EventsTab = forwardRef<EventsTabHandle, EventsTabProps>(({
                     key={event.id}
                     image={event.icon}
                     title={localized(isEnglish, event.title, event.titleCn)}
-                    subtitle={event.date}
+                    subtitle={formatSiteTime(event.startAt, isEnglish, {
+                        year: 'numeric', month: 'short', day: 'numeric',
+                    })}
                     tags={[
                         !event.published && (isEnglish ? 'Unpublished' : '未发布'),
                         !!event.deleteAt && (isEnglish ? 'Pending deletion' : '待删除'),

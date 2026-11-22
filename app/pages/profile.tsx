@@ -134,9 +134,7 @@ const EventCard = ({event, isEnglish, showAdminLink, tagLabels, wasStaff}: {
                     ) : title}
                 </h3>
                 <p className="profile-event-date">
-                    {new Date(event.date).toLocaleDateString(isEnglish ? 'en-US' : 'zh-CN', {
-                        year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC',
-                    })}
+                    {formatSiteTime(event.startAt, isEnglish, {year: 'numeric', month: 'short', day: 'numeric'})}
                 </p>
             </div>
         </div>

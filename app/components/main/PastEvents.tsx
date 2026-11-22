@@ -5,6 +5,7 @@ import { usePastEvents } from "~/lib/pastEvents";
 import { useTags } from "~/lib/tags";
 import { eventLocationDisplay, useVenues } from "~/lib/venues";
 import { eitherLanguage, localized } from "~/lib/localized";
+import { formatSiteTime } from "~/lib/siteTime";
 
 export const PastEvents = () => {
     const {isEnglish} = useLanguage();
@@ -74,11 +75,10 @@ export const PastEvents = () => {
                                     <h3 className="event-title">{localized(isEnglish, event.title, event.titleCn)}</h3>
                                     <div className="event-date">
                                         <span>📅</span>
-                                        <span>{new Date(event.date).toLocaleDateString(isEnglish ? 'en-US' : "zh-CN", {
+                                        <span>{formatSiteTime(event.startAt, isEnglish, {
                                             year: 'numeric',
                                             month: 'long',
                                             day: 'numeric',
-                                            timeZone: 'UTC'
                                         })}</span>
                                     </div>
                                     {(() => {

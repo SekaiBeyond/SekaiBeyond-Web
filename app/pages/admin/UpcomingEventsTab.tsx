@@ -14,6 +14,7 @@ import { VenueFormField } from './VenueFormField';
 import { ImageUploadField } from './ImageUploadField';
 import { ImageCropModal } from './ImageCropModal';
 import { ConEditionField } from './ConEditionField';
+import { EventTimeFields } from './EventTimeFields';
 import { UpcomingEventDetailView } from './UpcomingEventDetailView';
 import { readWalletPassCount } from './tickets/walletPass';
 
@@ -237,24 +238,10 @@ export const UpcomingEventsTab = forwardRef<UpcomingEventsTabHandle, UpcomingEve
                                     placeholder={isEnglish ? 'Event title' : '活动标题'}
                                     placeholderCn={isEnglish ? 'Event title in Chinese' : '活动中文标题'}
                                 />
-                                <label>
-                                    <span>{isEnglish ? 'Start Time (Pacific)' : '开始时间（太平洋时间）'}</span>
-                                    <input
-                                        type="datetime-local"
-                                        value={form.startAt}
-                                        onChange={e => setForm(f => ({...f, startAt: e.target.value}))}
-                                        className="admin-input"
-                                    />
-                                </label>
-                                <label>
-                                    <span>{isEnglish ? 'End Time (Pacific)' : '结束时间（太平洋时间）'}</span>
-                                    <input
-                                        type="datetime-local"
-                                        value={form.endAt}
-                                        onChange={e => setForm(f => ({...f, endAt: e.target.value}))}
-                                        className="admin-input"
-                                    />
-                                </label>
+                                <EventTimeFields
+                                    value={form}
+                                    onChange={({startAt, endAt}) => setForm(f => ({...f, startAt, endAt}))}
+                                />
                                 <VenueFormField
                                     value={form}
                                     onChange={({venueId, roomIds}) => setForm(f => ({...f, venueId, roomIds}))}

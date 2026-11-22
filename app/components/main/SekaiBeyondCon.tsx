@@ -29,14 +29,19 @@ interface Edition {
     recapLinkCn: string;
 }
 
-const formatDay = (day: string, isEnglish: boolean) =>
-    new Date(day).toLocaleDateString(isEnglish ? 'en-US' : 'zh-CN', {
-        year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC',
-    });
-
 const tabId = (year: number) => `con-year-${year}`;
 
 const DAY_FORMAT: Intl.DateTimeFormatOptions = {year: 'numeric', month: 'long', day: 'numeric'};
+
+const editionDays = (start: Date, end: Date): Pick<Edition, 'startDay' | 'when'> => ({
+    startDay: siteDay(start),
+    when: isEnglish => {
+        const first = formatSiteTime(start, isEnglish, DAY_FORMAT);
+        return siteDay(start) === siteDay(end)
+            ? first
+            : `${first} – ${formatSiteTime(end, isEnglish, DAY_FORMAT)}`;
+    },
+});
 
 const daysUntil = (day: string) =>
     Math.round((Date.parse(day) - Date.parse(siteDay(new Date()))) / 86_400_000);
@@ -64,13 +69,7 @@ export const SekaiBeyondCon = () => {
                 id: event.id,
                 year: event.con.year,
                 status: now < start.getTime() ? 'upcoming' : now < end.getTime() ? 'live' : 'past',
-                startDay: siteDay(start),
-                when: isEnglish => {
-                    const first = formatSiteTime(start, isEnglish, DAY_FORMAT);
-                    return siteDay(start) === siteDay(end)
-                        ? first
-                        : `${first} – ${formatSiteTime(end, isEnglish, DAY_FORMAT)}`;
-                },
+                ...editionDays(start, end),
                 location: event.location,
                 locationCn: event.locationCn,
                 venueId: event.venueId,
@@ -88,8 +87,7 @@ export const SekaiBeyondCon = () => {
                 id: event.id,
                 year: event.con.year,
                 status: 'past',
-                startDay: event.date,
-                when: isEnglish => formatDay(event.date, isEnglish),
+                ...editionDays(event.startAt, event.endAt),
                 location: event.location,
                 locationCn: event.locationCn,
                 venueId: event.venueId,

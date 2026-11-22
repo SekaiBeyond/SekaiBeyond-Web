@@ -271,11 +271,12 @@ function eventJson(event: FoundEvent) {
         venueId: str(data.venueId),
         roomIds: strs(data.roomIds),
         con: readConInfo(data.con),
+        startAt: isoOrNull(data.startAt),
+        endAt: isoOrNull(data.endAt),
     };
     if (archived) {
         return {
             ...shared,
-            date: str(data.date),
             tagIds: strs(data.tagIds),
             icon: str(data.icon),
             recapLink: str(data.recapLink),
@@ -287,8 +288,6 @@ function eventJson(event: FoundEvent) {
     }
     return {
         ...shared,
-        startAt: isoOrNull(data.startAt),
-        endAt: isoOrNull(data.endAt),
         poster: str(data.poster),
         posterCredit: str(data.posterCredit),
         emailHeaderBg: str(data.emailHeaderBg),
@@ -342,19 +341,12 @@ function orderJson(eventId: string, data: FirebaseFirestore.DocumentData) {
 
 type Snapshot = FirebaseFirestore.DocumentSnapshot;
 
-const byId = (a: Snapshot, b: Snapshot) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-
 async function heldEvents(eventIds: string[]): Promise<[Snapshot[], Snapshot[]]> {
     const [upcoming, past] = await Promise.all([
         db.getAll(...eventIds.map(id => db.collection("upcomingEvents").doc(id))),
         db.getAll(...eventIds.map(id => db.collection("pastEvents").doc(id))),
     ]);
-    const date = (s: Snapshot) => s.get("date") as string;
-    return [
-        soonestFirst(upcoming),
-        past.filter(s => typeof s.get("date") === "string")
-            .sort((a, b) => (date(a) < date(b) ? 1 : date(a) > date(b) ? -1 : 0) || byId(b, a)),
-    ];
+    return [soonestFirst(upcoming), soonestFirst(past).reverse()];
 }
 
 async function listEvents(key: ApiKey): Promise<ApiReply> {
@@ -363,7 +355,7 @@ async function listEvents(key: ApiKey): Promise<ApiReply> {
         ? await heldEvents(key.eventIds)
         : await Promise.all([
             db.collection("upcomingEvents").orderBy("startAt", "asc").get().then(snap => snap.docs),
-            db.collection("pastEvents").orderBy("date", "desc").get().then(snap => snap.docs),
+            db.collection("pastEvents").orderBy("startAt", "desc").get().then(snap => snap.docs),
         ]);
     const events = [
         ...upcoming.map(snap => eventJson({archived: false, snap})),

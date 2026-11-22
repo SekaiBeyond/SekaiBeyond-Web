@@ -34,6 +34,7 @@ import type { PastEvent } from '~/lib/pastEvents';
 import { useLoaded } from '~/lib/useLoaded';
 import type { BadgeDef } from '~/lib/badges';
 import { localized } from '~/lib/localized';
+import { siteDay } from '~/lib/siteTime';
 import type { UserRecord } from './types';
 import type { ShowToast } from './utils';
 import { BanSection } from './BanSection';
@@ -873,7 +874,7 @@ export const UserDetailView = ({
                         key={event.id}
                         image={event.icon}
                         name={localized(isEnglish, event.title, event.titleCn)}
-                        detail={event.date}
+                        detail={siteDay(event.startAt)}
                         has={userRecord.attendedEvents.includes(event.id)}
                         hasLabel={isEnglish ? 'Attended' : '已参加'}
                         lacksLabel={isEnglish ? 'Not attended' : '未参加'}

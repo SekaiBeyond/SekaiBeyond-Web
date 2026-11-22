@@ -8,7 +8,8 @@ export interface PastEvent {
     tagIds: string[];
     title: string;
     titleCn: string;
-    date: string;
+    startAt: Date;
+    endAt: Date;
     location: string;
     locationCn: string;
     venueId: string;
@@ -31,7 +32,8 @@ const cache = createCollectionCache<PastEvent>('pastEvents', docSnap => {
         tagIds: data.tagIds ?? [],
         title: data.title ?? '',
         titleCn: data.titleCn ?? '',
-        date: data.date ?? '',
+        startAt: toDate(data.startAt) ?? new Date(),
+        endAt: toDate(data.endAt) ?? new Date(),
         location: data.location ?? '',
         locationCn: data.locationCn ?? '',
         venueId: data.venueId ?? '',
@@ -46,7 +48,7 @@ const cache = createCollectionCache<PastEvent>('pastEvents', docSnap => {
         deleteAt: toDate(data.deleteAt),
         con: readConInfo(data.con),
     };
-}, orderBy('date', 'desc'));
+}, orderBy('startAt', 'desc'));
 
 export function usePastEvents(): {pastEvents: PastEvent[]; loading: boolean; refresh: () => Promise<void>} {
     const {items: pastEvents, loading, refresh} = cache.useItems();

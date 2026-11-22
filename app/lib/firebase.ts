@@ -270,7 +270,7 @@ export const callSetUserTitle = (data: {targetUid: string; title?: string; title
 
 export const callSavePastEvent = (data: {
     eventId?: string;
-    title: string; titleCn: string; tagIds: string[]; date: string;
+    title: string; titleCn: string; tagIds: string[]; startAt: string; endAt: string;
     venueId: string; roomIds: string[];
     description: string; descriptionCn: string; icon: string;
     recapLink: string; recapLinkCn: string;

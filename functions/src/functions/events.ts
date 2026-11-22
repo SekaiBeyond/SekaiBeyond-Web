@@ -30,7 +30,6 @@ import { siteDay } from "../utils/siteTime";
 import { revokeEventWalletPasses, WALLETWALLET_API_KEY } from "../utils/walletPass";
 import {
     validateBoolean,
-    validateDay,
     validateDocId,
     validateInstant,
     validateStorageImageUrl,
@@ -114,6 +113,19 @@ const NO_LOCATION_TEXT = {location: "", locationCn: ""};
 
 const locationTextUpdate = (venueId: string) => venueId ? NO_LOCATION_TEXT : {};
 
+function eventTimes(input: Record<string, unknown>): {startAt: Timestamp; endAt: Timestamp} {
+    const startAtStr = validateInstant(input.startAt, "startAt");
+    if (!startAtStr) throw new HttpsError("invalid-argument", "startAt is required.");
+    const endAtStr = validateInstant(input.endAt, "endAt");
+    if (!endAtStr) throw new HttpsError("invalid-argument", "endAt is required.");
+    const startAt = Timestamp.fromDate(new Date(startAtStr));
+    const endAt = Timestamp.fromDate(new Date(endAtStr));
+    if (endAt.toMillis() <= startAt.toMillis()) {
+        throw new HttpsError("invalid-argument", "End time must be after start time.");
+    }
+    return {startAt, endAt};
+}
+
 export const savePastEvent = onCall({maxInstances: 10}, async (request) => {
     const uid = await requireAuth(request, "staff");
 
@@ -122,7 +134,7 @@ export const savePastEvent = onCall({maxInstances: 10}, async (request) => {
     const title = validateStr(input.title, "title", 200, true);
     const titleCn = validateStr(input.titleCn, "titleCn", 200);
     const tagIds = validateStringArray(input.tagIds, "tagIds", 20, 128).map(id => validateDocId(id, "tagId"));
-    const date = validateDay(input.date, "date");
+    const {startAt, endAt} = eventTimes(input);
     const venueId = validateVenueId(input.venueId);
     const roomIds = validateRoomIds(input.roomIds, venueId);
     const description = validateStr(input.description, "description", 2000);
@@ -136,7 +148,7 @@ export const savePastEvent = onCall({maxInstances: 10}, async (request) => {
     const markedCon = validateConInput(input.con);
 
     const data = {
-        title, titleCn, tagIds, date, venueId,
+        title, titleCn, tagIds, startAt, endAt, venueId,
         description, descriptionCn, icon, recapLink, recapLinkCn,
     };
     const docId = eventId ?? db.collection("pastEvents").doc().id;
@@ -148,7 +160,7 @@ export const savePastEvent = onCall({maxInstances: 10}, async (request) => {
             if (!existing.exists) throw new HttpsError("not-found", "Event not found.");
             prevIcon = existing.data()?.icon ?? "";
         }
-        const con = markedCon ? conForDay(date) : null;
+        const con = markedCon ? conForDay(siteDay(startAt.toMillis())) : null;
         if (con) await requireConYearFree(txn, con.year, docId);
         const venueRoomIds = await requireVenueRooms(txn, venueId, roomIds);
         const keptTagIds = con ? [] : await existingTagIds(txn, tagIds);
@@ -228,15 +240,7 @@ export const saveUpcomingEvent = onCall({maxInstances: 10}, async (request) => {
     validateUrl(learnMore, "learnMore");
     validateUrl(customButtonLink, "customButtonLink");
 
-    const startAtStr = validateInstant(input.startAt, "startAt");
-    if (!startAtStr) throw new HttpsError("invalid-argument", "startAt is required.");
-    const endAtStr = validateInstant(input.endAt, "endAt");
-    if (!endAtStr) throw new HttpsError("invalid-argument", "endAt is required.");
-    const startAt = Timestamp.fromDate(new Date(startAtStr));
-    const endAt = Timestamp.fromDate(new Date(endAtStr));
-    if (endAt.toMillis() <= startAt.toMillis()) {
-        throw new HttpsError("invalid-argument", "End time must be after start time.");
-    }
+    const {startAt, endAt} = eventTimes(input);
 
     const data = {
         title, titleCn, description, descriptionCn, venueId,
@@ -460,15 +464,16 @@ export const archiveUpcomingEvent = onCall({maxInstances: 10}, async (request) =
         }
         const eventData = eventSnap.data()!;
 
-        const startDate: Date = eventData.startAt?.toDate?.() ?? new Date();
-        const dateStr = siteDay(startDate.getTime());
+        const startAt = eventData.startAt instanceof Timestamp ? eventData.startAt : Timestamp.now();
+        const endAt = eventData.endAt instanceof Timestamp ? eventData.endAt : startAt;
         const con = readConInfo(eventData.con);
         const keptTagIds = con ? [] : await existingTagIds(txn, tagIds);
 
         txn.set(newDocRef, {
             title: eventData.title ?? "",
             titleCn: eventData.titleCn ?? "",
-            date: dateStr,
+            startAt,
+            endAt,
             location: eventData.location ?? "",
             locationCn: eventData.locationCn ?? "",
             venueId: eventData.venueId ?? "",
