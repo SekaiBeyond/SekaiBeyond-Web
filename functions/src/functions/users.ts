@@ -319,6 +319,15 @@ function readTitle(raw: unknown): string {
     return title;
 }
 
+// Who last put a staff+ user in their group, and when, for the admin panel's
+// user detail. Kept on the user doc, as records only last 30 days, and dropped
+// when they go back to user.
+const GROUP_ASSIGNER_CLEARED = {
+    groupAssignedBy: FieldValue.delete(),
+    groupAssignedByName: FieldValue.delete(),
+    groupAssignedAt: FieldValue.delete(),
+};
+
 export const changeUserGroup = onCall({maxInstances: 10}, async (request) => {
     const uid = await requireAuth(request, "staff");
 
@@ -353,13 +362,19 @@ export const changeUserGroup = onCall({maxInstances: 10}, async (request) => {
             throw new HttpsError("permission-denied", "Cannot assign this group.");
         }
 
+        const by = performer(uid, callerSnap);
         txn.update(db.collection("users").doc(targetUid), {
             group: newGroup,
             title: shouldHaveTitle ? title : FieldValue.delete(),
             titleCn: shouldHaveTitle ? titleCn : FieldValue.delete(),
+            ...(oldGroup === newGroup ? {} : newGroup === "user" ? GROUP_ASSIGNER_CLEARED : {
+                groupAssignedBy: by.performedBy,
+                groupAssignedByName: by.performedByName,
+                groupAssignedAt: FieldValue.serverTimestamp(),
+            }),
         });
         const fields = {
-            ...performer(uid, callerSnap),
+            ...by,
             targetUid,
             targetName: targetData.displayName ?? "",
         };

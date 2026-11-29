@@ -1035,6 +1035,13 @@
     overflow-wrap: anywhere;
 }
 
+.admin-group-assigned {
+    margin: -6px 0 14px;
+    font-size: 13px;
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+}
+
 .admin-ban-actions {
     margin-top: 10px;
 }

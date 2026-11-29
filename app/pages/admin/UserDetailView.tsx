@@ -23,6 +23,7 @@ import {
     canManageUser,
     formatGroupWithTitle,
     GROUP_LABELS,
+    hasPermission,
     USER_GROUPS,
     type UserGroup,
     type UserProfile,
@@ -34,8 +35,8 @@ import type { PastEvent } from '~/lib/pastEvents';
 import { useLoaded } from '~/lib/useLoaded';
 import type { BadgeDef } from '~/lib/badges';
 import { localized } from '~/lib/localized';
-import { siteDay } from '~/lib/siteTime';
-import type { UserRecord } from './types';
+import { formatSiteTime, siteDay } from '~/lib/siteTime';
+import type { GroupAssignment, UserRecord } from './types';
 import type { ShowToast } from './utils';
 import { BanSection } from './BanSection';
 import { useImageEditor } from './ImageCropModal';
@@ -149,6 +150,26 @@ const ProfileSourceTags = ({displayName, photoURL, google}: {
                 </p>
             )}
         </>
+    );
+};
+
+const GroupAssignmentNote = ({assignment}: {assignment: GroupAssignment | null}) => {
+    const {isEnglish} = useLanguage();
+    if (!assignment) {
+        return (
+            <p className="admin-group-assigned">
+                {isEnglish ? 'Assigned by system.' : '由系统分配。'}
+            </p>
+        );
+    }
+    const at = formatSiteTime(assignment.at, isEnglish, {
+        year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit',
+    });
+    const name = assignment.byName || (isEnglish ? 'an unnamed account' : '未命名账号');
+    return (
+        <p className="admin-group-assigned">
+            {isEnglish ? `Assigned by ${name} on ${at}.` : `由 ${name} 于 ${at} 分配。`}
+        </p>
     );
 };
 
@@ -366,7 +387,10 @@ export const UserDetailView = ({
             const title = keepTitles ? (userRecord.title ?? '') : '';
             const titleCn = keepTitles ? (userRecord.titleCn ?? '') : '';
             await callChangeUserGroup({targetUid: userRecord.uid, newGroup, title, titleCn});
-            onUpdateUser(userRecord.uid, {group: newGroup, title, titleCn});
+            const groupAssignment = hasPermission(newGroup, 'staff')
+                ? {at: new Date(), byUid: currentUser.uid, byName: currentProfile.displayName}
+                : null;
+            onUpdateUser(userRecord.uid, {group: newGroup, groupAssignment, title, titleCn});
             showToast(isEnglish ? 'Group updated.' : '用户组已更新。', 'success');
         } catch {
             showToast(
@@ -628,6 +652,9 @@ export const UserDetailView = ({
                         {formatGroupWithTitle(userRecord.group, userRecord.title, userRecord.titleCn, isEnglish)}
                     </span>
                 </div>
+                {hasPermission(userRecord.group, 'staff') && (
+                    <GroupAssignmentNote assignment={userRecord.groupAssignment}/>
+                )}
                 {!readOnly && (
                     <div className="admin-group-actions">
                         {USER_GROUPS.map((g) => {

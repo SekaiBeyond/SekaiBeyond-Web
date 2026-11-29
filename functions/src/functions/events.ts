@@ -109,6 +109,7 @@ export const onPastEventDeleted = onDocumentDeleted(
         }
     }
 );
+
 function eventTimes(input: Record<string, unknown>): {startAt: Timestamp; endAt: Timestamp} {
     const startAtStr = validateInstant(input.startAt, "startAt");
     if (!startAtStr) throw new HttpsError("invalid-argument", "startAt is required.");

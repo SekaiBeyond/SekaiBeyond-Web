@@ -27,6 +27,14 @@ export interface UserBan {
     byName: string;
 }
 
+// Who last put a staff+ user in their group, and when. Null for users, and
+// for anyone put in their group before this was kept.
+export interface GroupAssignment {
+    at: Date;
+    byUid: string;
+    byName: string;
+}
+
 export const isBanActive = (ban: UserBan | null): boolean =>
     !!ban && (!ban.until || ban.until.getTime() > Date.now());
 
@@ -40,6 +48,7 @@ export interface UserRecord {
     attendedEvents: string[];
     badges: string[];
     group: UserGroup;
+    groupAssignment: GroupAssignment | null;
     membershipExpiresAt: Date | null;
     title?: string;
     titleCn?: string;

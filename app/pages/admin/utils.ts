@@ -16,7 +16,7 @@ import {
 import { getDocsByIds, toDate } from '~/lib/collectionCache';
 import { callGetEventStaff, getFirebaseDb } from '~/lib/firebase';
 import { isMembershipActive, normalizeGroup, type UserGroup } from '~/components/AuthProvider';
-import type { UserBan, UserRecord } from './types';
+import type { GroupAssignment, UserBan, UserRecord } from './types';
 import type { ShowToast } from '~/lib/useToasts';
 
 export const WEBP_QUALITY = 0.95;
@@ -50,6 +50,7 @@ export const docToUserRecord = (docSnap: {id: string; data: () => DocumentData})
         attendedEvents: data.attendedEvents ?? [],
         badges: data.badges ?? [],
         group: normalizeGroup(data.group),
+        groupAssignment: toGroupAssignment(data),
         membershipExpiresAt: toDate(data.membershipExpiresAt),
         title: data.title ?? '',
         titleCn: data.titleCn ?? '',
@@ -67,6 +68,16 @@ const toUserBan = (data: DocumentData): UserBan | null => {
         until: toDate(data.bannedUntil),
         reason: typeof data.banReason === 'string' ? data.banReason : '',
         byName: typeof data.bannedByName === 'string' ? data.bannedByName : '',
+    };
+};
+
+const toGroupAssignment = (data: DocumentData): GroupAssignment | null => {
+    const at = toDate(data.groupAssignedAt);
+    if (!at || typeof data.groupAssignedBy !== 'string') return null;
+    return {
+        at,
+        byUid: data.groupAssignedBy,
+        byName: typeof data.groupAssignedByName === 'string' ? data.groupAssignedByName : '',
     };
 };
 
