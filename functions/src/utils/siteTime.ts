@@ -1,39 +1,27 @@
 export const SITE_TIME_ZONE = "America/Los_Angeles";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+// Temporal's default "compatible" handling of daylight saving: a clock time skipped in spring is taken as the moment an
+// hour later, and one repeated in autumn as the first of the two.
+const siteDateTime = (ms: number): Temporal.ZonedDateTime =>
+    Temporal.Instant.fromEpochMilliseconds(ms).toZonedDateTimeISO(SITE_TIME_ZONE);
 
-const CLOCK_FORMAT = new Intl.DateTimeFormat("en-US", {
-    timeZone: SITE_TIME_ZONE,
-    hourCycle: "h23",
-    year: "numeric", month: "2-digit", day: "2-digit",
-    hour: "2-digit", minute: "2-digit", second: "2-digit",
-});
-
-function clockAt(ms: number): number {
-    const parts = Object.fromEntries(CLOCK_FORMAT.formatToParts(ms).map(p => [p.type, Number(p.value)]));
-    return Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second) + ms % 1000;
-}
-
-function momentAt(clock: number): number {
-    const first = clock - (clockAt(clock) - clock);
-    const second = clock - (clockAt(first) - first);
-    return clockAt(second) === clock ? second : first;
-}
-
-const CLOCK_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?$/;
+const CLOCK_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/;
 const ZONED_RE = /(Z|[+-]\d{2}:\d{2})$/;
 
 export function parseSiteTime(value: string): Date {
-    const clock = CLOCK_RE.exec(value);
-    if (!clock) return ZONED_RE.test(value) ? new Date(value) : new Date(NaN);
-    const [, year, month, day, hour, minute, second] = clock.map(Number);
-    return new Date(momentAt(Date.UTC(year, month - 1, day, hour, minute, second || 0)));
+    if (!CLOCK_RE.test(value)) return ZONED_RE.test(value) ? new Date(value) : new Date(NaN);
+    try {
+        return new Date(Temporal.PlainDateTime.from(value).toZonedDateTime(SITE_TIME_ZONE).epochMilliseconds);
+    } catch {
+        // A day or time that doesn't exist, such as February 30th or 24:00.
+        return new Date(NaN);
+    }
 }
 
 export function siteDay(ms: number): string {
-    return new Date(clockAt(ms)).toISOString().slice(0, 10);
+    return siteDateTime(ms).toPlainDate().toString();
 }
 
 export function addSiteDays(ms: number, days: number): number {
-    return momentAt(clockAt(ms) + days * DAY_MS);
+    return siteDateTime(ms).add({days}).epochMilliseconds;
 }

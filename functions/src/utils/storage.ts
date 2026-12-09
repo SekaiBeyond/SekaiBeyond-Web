@@ -72,7 +72,7 @@ export async function saveUpload(path: string, buffer: Buffer, contentType: stri
 
 const STORAGE_HOST = process.env.FIREBASE_STORAGE_EMULATOR_HOST ?? "firebasestorage.googleapis.com";
 export const STORAGE_ORIGIN = `${process.env.FIREBASE_STORAGE_EMULATOR_HOST ? "http" : "https"}://${STORAGE_HOST}`;
-const STORAGE_PATH_RE = new RegExp(`${STORAGE_HOST.replace(/\./g, "\\.")}/v0/b/[^/]+/o/([^?]+)`);
+const STORAGE_PATH_RE = new RegExp(`${RegExp.escape(STORAGE_HOST)}/v0/b/[^/]+/o/([^?]+)`);
 
 export const isStorageUrl = (url: unknown): boolean => typeof url === "string" && url.includes(STORAGE_HOST);
 
