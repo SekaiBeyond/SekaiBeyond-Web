@@ -18,4 +18,4 @@ Both `package-lock.json` and `functions/package-lock.json` are committed, and bo
 
 ### Node versions
 
-CI builds on Node 26 (`node-version` in `deploy.yml`), but Cloud Functions still runs on `nodejs24` (`firebase.json`): Node 26 is only in preview on Cloud Run functions, and the Firebase CLI doesn't accept `nodejs26` yet. `functions/package.json` keeps `@types/node` at `^24` so `tsc` rejects Node APIs the deployed runtime doesn't have. When moving the functions runtime up, bump `runtime` and that `@types/node` range together.
+CI builds on Node 26 (`node-version` in `deploy.yml`), and Cloud Functions runs on `nodejs26` (`firebase.json`). The Firebase CLI accepts `nodejs26` from 15.37.0 on, so update a local CLI older than that before deploying. The CLI still marks the runtime as Preview and prints a warning on deploy, though Cloud Run functions made it generally available on November 23, 2026. `functions/package.json` keeps `@types/node` at `^26`, the deployed runtime's major, so `tsc` rejects Node APIs that runtime doesn't have. When moving the functions runtime, bump `runtime` and that `@types/node` range together.
