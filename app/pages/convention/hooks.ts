@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CON_NAV_LINKS, useConListing } from '~/lib/conContent';
 import { type Duration, splitDuration } from '~/lib/countdown';
+import { useInitialNow } from '~/lib/prerendered';
 import { parseSiteTime } from '~/lib/siteTime';
 
 export const useMediaQuery = (query: string) => {
@@ -23,8 +24,7 @@ interface CountdownState extends Duration {
     ended: boolean;
 }
 
-const remainingFrom = (target: number, end: number): CountdownState => {
-    const now = Date.now();
+const remainingFrom = (target: number, end: number, now: number): CountdownState => {
     const ended = Number.isFinite(end) && now > end;
     const diff = target - now;
     return {...splitDuration(diff), started: Number.isFinite(diff) && diff <= 0, ended};
@@ -33,11 +33,12 @@ const remainingFrom = (target: number, end: number): CountdownState => {
 export const useCountdown = (isoDate: string, endIsoDate: string): CountdownState => {
     const target = parseSiteTime(isoDate).getTime();
     const end = parseSiteTime(endIsoDate).getTime();
-    const [countdown, setCountdown] = useState(() => remainingFrom(target, end));
+    const initialNow = useInitialNow().getTime();
+    const [countdown, setCountdown] = useState(() => remainingFrom(target, end, initialNow));
 
     useEffect(() => {
         const tick = () => {
-            const next = remainingFrom(target, end);
+            const next = remainingFrom(target, end, Date.now());
             setCountdown(next);
             return next;
         };
@@ -56,8 +57,10 @@ export const useCountdown = (isoDate: string, endIsoDate: string): CountdownStat
 const MAX_TIMEOUT = 2 ** 31 - 1;
 
 export const useNowAcross = (isoDates: string[]) => {
-    const [now, setNow] = useState(() => Date.now());
+    const [now, setNow] = useState(useInitialNow().getTime());
     const key = isoDates.join('|');
+
+    useEffect(() => setNow(Date.now()), []);
 
     useEffect(() => {
         const next = Math.min(

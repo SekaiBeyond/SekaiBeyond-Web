@@ -4,6 +4,7 @@ import { PageNav } from '~/components/PageNav';
 import { GoToTop } from '~/components/GoToTop';
 import { renderPolicyMarkdown, usePolicy } from '~/lib/policy';
 import { localized } from '~/lib/localized';
+import { formatSiteTime } from '~/lib/siteTime';
 
 export const PolicyPage = () => {
     const {isEnglish} = useLanguage();
@@ -33,9 +34,12 @@ export const PolicyPage = () => {
                     )}
                     {!loading && policy.updatedAt && (
                         <p className="policy-updated">
-                            {isEnglish
-                                ? `Last updated: ${policy.updatedAt.toLocaleDateString()}`
-                                : `最后更新：${policy.updatedAt.toLocaleDateString('zh-CN')}`}
+                            {isEnglish ? 'Last updated: ' : '最后更新：'}
+                            {formatSiteTime(policy.updatedAt, isEnglish, {
+                                year: 'numeric',
+                                month: 'numeric',
+                                day: 'numeric',
+                            })}
                         </p>
                     )}
                     <a href="/" className="policy-back-link">

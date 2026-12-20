@@ -1,6 +1,7 @@
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, type DocumentData, getDoc } from 'firebase/firestore';
 import { createValueCache, toDate } from './collectionCache';
 import { getFirebaseDb } from './firebase';
+import { usePrerendered } from './prerendered';
 
 export interface ClockRange {
     start: string;
@@ -78,9 +79,7 @@ const EMPTY: UwParkingData = {
     lastRunErrors: [],
 };
 
-const cache = createValueCache<UwParkingData>('uwParking', async () => {
-    const snap = await getDoc(doc(getFirebaseDb(), 'uwParking', 'current'));
-    const data = snap.data();
+export function readUwParking(data: DocumentData | undefined): UwParkingData {
     if (!data) return EMPTY;
     return {
         lots: Array.isArray(data.lots) ? data.lots : [],
@@ -91,6 +90,11 @@ const cache = createValueCache<UwParkingData>('uwParking', async () => {
         lastRunAt: toDate(data.lastRunAt),
         lastRunErrors: Array.isArray(data.lastRunErrors) ? data.lastRunErrors.filter((e: unknown) => typeof e === 'string') : [],
     };
+}
+
+const cache = createValueCache<UwParkingData>('uwParking', async () => {
+    const snap = await getDoc(doc(getFirebaseDb(), 'uwParking', 'current'));
+    return readUwParking(snap.data());
 }, EMPTY);
 
 export function useUwParking(): {
@@ -99,7 +103,7 @@ export function useUwParking(): {
     failed: boolean;
     refresh: () => Promise<void>
 } {
-    const {value: parking, loading, error, refresh} = cache.useValue();
+    const {value: parking, loading, error, refresh} = cache.useValue(true, usePrerendered('uwParking'));
     return {parking, loading, failed: error !== null, refresh};
 }
 

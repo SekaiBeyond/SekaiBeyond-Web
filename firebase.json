@@ -30,6 +30,7 @@
   },
   "hosting": {
     "public": "build/client",
+    "trailingSlash": false,
     "ignore": [
       "firebase.json",
       "**/.*",
@@ -84,8 +85,40 @@
         "function": "api"
       },
       {
-        "source": "**",
-        "destination": "/index.html"
+        "source": "/profile",
+        "destination": "/__spa-fallback.html"
+      },
+      {
+        "source": "/admin",
+        "destination": "/__spa-fallback.html"
+      },
+      {
+        "source": "/claim",
+        "destination": "/__spa-fallback.html"
+      },
+      {
+        "source": "/undo-email",
+        "destination": "/__spa-fallback.html"
+      },
+      {
+        "source": "/undo-app-link",
+        "destination": "/__spa-fallback.html"
+      },
+      {
+        "source": "/authorize",
+        "destination": "/__spa-fallback.html"
+      },
+      {
+        "source": "/qr/expired",
+        "destination": "/__spa-fallback.html"
+      },
+      {
+        "source": "/p/*",
+        "destination": "/__spa-fallback.html"
+      },
+      {
+        "source": "/parking/**",
+        "destination": "/__spa-fallback.html"
       }
     ]
   }

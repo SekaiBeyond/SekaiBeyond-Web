@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { LanguageSwitcher } from '~/components/LanguageSwitcher';
 import { prefersReducedMotion } from '~/lib/maplibre';
+import { useInitialNow } from '~/lib/prerendered';
 import { useUpcomingEvents } from '~/lib/upcomingEvents';
 import { useUwParking } from '~/lib/uwParking';
 import { localizedVenueName, PARKING_INFO_URL, resolveVenueById, useVenues, type Venue } from '~/lib/venues';
@@ -61,8 +62,9 @@ export const ParkingGuide = () => {
     const {parking, loading: parkingLoading} = useUwParking();
     const {upcomingEvents, loading: eventsLoading} = useUpcomingEvents();
 
-    const [now, setNow] = useState(() => new Date());
+    const [now, setNow] = useState(useInitialNow());
     useEffect(() => {
+        setNow(new Date());
         const id = setInterval(() => setNow(new Date()), NOW_TICK_MS);
         return () => clearInterval(id);
     }, []);

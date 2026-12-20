@@ -1,5 +1,7 @@
+import type { DocumentData } from 'firebase/firestore';
 import { createCollectionCache } from './collectionCache';
 import { localized } from './localized';
+import { usePrerendered } from './prerendered';
 
 export interface SuggestedLot {
     code: string;
@@ -58,7 +60,7 @@ export function formatDistanceEstimate(miles: number, isEnglish: boolean): strin
     return `约 ${(metres / 1000).toFixed(1)} 公里`;
 }
 
-const cache = createCollectionCache<Venue>('venues', docSnap => {
+export const readVenue = (docSnap: {id: string; data: () => DocumentData}): Venue => {
     const data = docSnap.data();
     const rawSuggested: (Partial<Record<keyof SuggestedLot, unknown>> | null)[] =
         Array.isArray(data.suggestedLots) ? data.suggestedLots : [];
@@ -87,10 +89,12 @@ const cache = createCollectionCache<Venue>('venues', docSnap => {
         suggestedLots,
         rooms,
     };
-});
+};
+
+const cache = createCollectionCache<Venue>('venues', readVenue);
 
 export function useVenues(): {venues: Venue[]; loading: boolean; refresh: () => Promise<void>} {
-    const {items, loading, refresh} = cache.useItems();
+    const {items, loading, refresh} = cache.useItems(true, usePrerendered('venues'));
     return {venues: items, loading, refresh};
 }
 

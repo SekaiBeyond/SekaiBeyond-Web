@@ -1,4 +1,6 @@
 import type { Route } from "./+types/parking";
+import { readForPrerender } from "~/lib/prerender.server";
+import { PrerenderedProvider } from "~/lib/prerendered";
 import { pageMeta } from "~/lib/seo";
 import { ParkingGuide } from "~/pages/parking";
 
@@ -10,6 +12,18 @@ export function meta({}: Route.MetaArgs) {
     });
 }
 
-export default function Parking() {
-    return <ParkingGuide/>;
+export function loader() {
+    return readForPrerender("uwParking", "venues");
+}
+
+export function clientLoader() {
+    return null;
+}
+
+export default function Parking({loaderData}: Route.ComponentProps) {
+    return (
+        <PrerenderedProvider value={loaderData}>
+            <ParkingGuide/>
+        </PrerenderedProvider>
+    );
 }

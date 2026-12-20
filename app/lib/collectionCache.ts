@@ -10,10 +10,12 @@ import {
 } from 'firebase/firestore';
 import { getFirebaseDb } from './firebase';
 
-export const toDate = (v: unknown): Date | null =>
-    v && typeof (v as {toDate?: () => Date}).toDate === 'function'
+export const toDate = (v: unknown): Date | null => {
+    if (v instanceof Date) return v;
+    return v && typeof (v as {toDate?: () => Date}).toDate === 'function'
         ? (v as {toDate: () => Date}).toDate()
         : null;
+};
 
 export async function getDocsByIds(collectionName: string, ids: string[]): Promise<QueryDocumentSnapshot[]> {
     const unique = [...new Set(ids)];
@@ -25,7 +27,12 @@ export async function getDocsByIds(collectionName: string, ids: string[]): Promi
 }
 
 interface ValueCache<T> {
-    useValue: (enabled?: boolean) => {value: T; loading: boolean; error: unknown; refresh: () => Promise<void>};
+    useValue: (enabled?: boolean, prerendered?: T) => {
+        value: T;
+        loading: boolean;
+        error: unknown;
+        refresh: () => Promise<void>
+    };
     refresh: () => Promise<T>;
     peek: () => T | null;
 }
@@ -72,12 +79,13 @@ export function createValueCache<T>(
         settled: boolean;
     }
 
-    function useValue(enabled: boolean = true) {
-        const [state, setState] = useState<State>(
-            () => (cached !== null
-                ? {value: cached, error: null, settled: true}
-                : {value: initialValue, error: null, settled: false}),
-        );
+    function useValue(enabled: boolean = true, prerendered?: T) {
+        const [state, setState] = useState<State>(() => {
+            const value = cached ?? prerendered;
+            return value !== undefined
+                ? {value, error: null, settled: true}
+                : {value: initialValue, error: null, settled: false};
+        });
 
         const loading = enabled && !state.settled;
 
@@ -99,7 +107,7 @@ export function createValueCache<T>(
                 .then(result => setState({value: result, error: null, settled: true}))
                 .catch(err => {
                     console.error(`Failed to load ${label}:`, err);
-                    setState({value: initialValue, error: err, settled: true});
+                    setState(prev => prev.settled ? prev : {value: initialValue, error: err, settled: true});
                 });
         }, [enabled]);
 
@@ -114,7 +122,7 @@ export function createValueCache<T>(
 }
 
 interface CollectionCache<T> {
-    useItems: (enabled?: boolean) => {items: T[]; loading: boolean; refresh: () => Promise<void>};
+    useItems: (enabled?: boolean, prerendered?: T[]) => {items: T[]; loading: boolean; refresh: () => Promise<void>};
     refresh: () => Promise<T[]>;
 }
 
@@ -129,8 +137,8 @@ export function createCollectionCache<T>(
         return snapshot.docs.map(mapDoc);
     }, []);
 
-    function useItems(enabled: boolean = true) {
-        const {value: items, loading, refresh} = cache.useValue(enabled);
+    function useItems(enabled: boolean = true, prerendered?: T[]) {
+        const {value: items, loading, refresh} = cache.useValue(enabled, prerendered);
         return {items, loading, refresh};
     }
 

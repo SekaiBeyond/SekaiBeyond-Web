@@ -54,9 +54,24 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      # Only a token for the build, which puts what Firestore holds for /policy,
+      # /con and /parking in their HTML, where crawlers find it. It lasts an hour
+      # and reaches only Firestore, but there it skips the rules, so
+      # app/lib/prerender.server.ts must read only what the rules let anyone read.
+      - name: Get a Firestore token for the build
+        id: firestore
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/511276783748/locations/global/workloadIdentityPools/github/providers/sekaibeyond-web
+          service_account: firebase-adminsdk-fbsvc@sekaibeyond-fc616.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/datastore
+          create_credentials_file: false
+
       - name: Build
         run: npm run build
         env:
+          FIRESTORE_ACCESS_TOKEN: ${{ steps.firestore.outputs.access_token }}
           VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}

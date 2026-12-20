@@ -1,4 +1,6 @@
 import type { Route } from "./+types/convention";
+import { readForPrerender } from "~/lib/prerender.server";
+import { PrerenderedProvider } from "~/lib/prerendered";
 import { pageMeta } from "~/lib/seo";
 import { ConPage } from "~/pages/convention";
 
@@ -11,6 +13,18 @@ export function meta({}: Route.MetaArgs) {
     });
 }
 
-export default function Con() {
-    return <ConPage/>;
+export function loader() {
+    return readForPrerender("conContent", "siteConfig", "upcomingEvents", "venues");
+}
+
+export function clientLoader() {
+    return null;
+}
+
+export default function Con({loaderData}: Route.ComponentProps) {
+    return (
+        <PrerenderedProvider value={loaderData}>
+            <ConPage/>
+        </PrerenderedProvider>
+    );
 }

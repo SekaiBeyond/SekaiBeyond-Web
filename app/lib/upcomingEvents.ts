@@ -3,6 +3,7 @@ import { doc, type DocumentData, getDoc, orderBy, where } from 'firebase/firesto
 import { createCollectionCache, toDate } from './collectionCache';
 import { getFirebaseDb } from './firebase';
 import { type ConInfo, readConInfo } from './conEditions';
+import { usePrerendered } from './prerendered';
 import { readRoomIds } from './venues';
 
 export interface UpcomingEvent {
@@ -29,7 +30,7 @@ export interface UpcomingEvent {
     con: ConInfo | null;
 }
 
-const mapDoc = (docSnap: {id: string; data: () => DocumentData}): UpcomingEvent => {
+export const readUpcomingEvent = (docSnap: {id: string; data: () => DocumentData}): UpcomingEvent => {
     const data = docSnap.data();
     return {
         id: docSnap.id,
@@ -58,14 +59,14 @@ const mapDoc = (docSnap: {id: string; data: () => DocumentData}): UpcomingEvent 
 
 const publishedCache = createCollectionCache<UpcomingEvent>(
     'upcomingEvents',
-    mapDoc,
+    readUpcomingEvent,
     where('published', '==', true),
     orderBy('startAt', 'asc'),
 );
 
 const adminCache = createCollectionCache<UpcomingEvent>(
     'upcomingEvents',
-    mapDoc,
+    readUpcomingEvent,
     orderBy('startAt', 'asc'),
 );
 
@@ -75,7 +76,7 @@ export function useUpcomingEvents(enabled: boolean = true): {
     hasActive: boolean;
     loading: boolean;
 } {
-    const {items: upcomingEvents, loading} = publishedCache.useItems(enabled);
+    const {items: upcomingEvents, loading} = publishedCache.useItems(enabled, usePrerendered('upcomingEvents'));
 
     const activeEvents = useMemo(
         () => upcomingEvents.filter(e => e.endAt > new Date()),
@@ -119,7 +120,7 @@ export function useUpcomingEventsByIds(ids: string[]): {
         try {
             const db = getFirebaseDb();
             const snaps = await Promise.all(eventIds.map(id => getDoc(doc(db, 'upcomingEvents', id))));
-            setUpcomingEvents(snaps.filter(s => s.exists()).map(mapDoc));
+            setUpcomingEvents(snaps.filter(s => s.exists()).map(readUpcomingEvent));
         } catch (err) {
             console.error('[useUpcomingEventsByIds]', err);
         } finally {

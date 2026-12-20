@@ -1,10 +1,11 @@
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, type DocumentData, getDoc } from 'firebase/firestore';
 import { marked } from 'marked';
 import sanitizeHtml from 'sanitize-html';
 import { createValueCache, toDate } from './collectionCache';
 import { getFirebaseDb } from './firebase';
+import { usePrerendered } from './prerendered';
 
-interface Policy {
+export interface Policy {
     contentEn: string;
     contentCn: string;
     updatedAt: Date | null;
@@ -12,19 +13,19 @@ interface Policy {
 
 const EMPTY_POLICY: Policy = {contentEn: '', contentCn: '', updatedAt: null};
 
+export const readPolicy = (data: DocumentData | undefined): Policy => ({
+    contentEn: data?.contentEn ?? '',
+    contentCn: data?.contentCn ?? '',
+    updatedAt: toDate(data?.updatedAt),
+});
+
 const cache = createValueCache<Policy>('policy', async () => {
-    const db = getFirebaseDb();
-    const snap = await getDoc(doc(db, 'policy', 'main'));
-    const data = snap.data();
-    return {
-        contentEn: data?.contentEn ?? '',
-        contentCn: data?.contentCn ?? '',
-        updatedAt: toDate(data?.updatedAt),
-    };
+    const snap = await getDoc(doc(getFirebaseDb(), 'policy', 'main'));
+    return readPolicy(snap.data());
 }, EMPTY_POLICY);
 
 export function usePolicy(): {policy: Policy; loading: boolean; failed: boolean; refresh: () => Promise<void>} {
-    const {value: policy, loading, error, refresh} = cache.useValue();
+    const {value: policy, loading, error, refresh} = cache.useValue(true, usePrerendered('policy'));
     return {policy, loading, failed: error !== null, refresh};
 }
 

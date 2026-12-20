@@ -2,6 +2,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { hasPermission, useAuth } from '~/components/AuthProvider';
 import { createValueCache } from './collectionCache';
 import { getFirebaseDb } from './firebase';
+import { usePrerendered } from './prerendered';
 import { toDatetimeLocal } from './siteTime';
 import { useAllUpcomingEvents, useUpcomingEvents } from './upcomingEvents';
 import { resolveVenueById, useVenues } from './venues';
@@ -297,12 +298,12 @@ const readSections = (data: Record<string, unknown>): Omit<ConContent, 'settings
     faq: readFaq(data.faq),
 });
 
+export const readConContent = (data: Record<string, unknown> | undefined): ConContent =>
+    data ? {...readSections(data), settings: {published: true}} : DEFAULT_CON_CONTENT;
+
 const publicCache = createValueCache<ConContent>('con content', async () => {
-    const db = getFirebaseDb();
-    const snap = await getDoc(doc(db, 'conContent', 'main'));
-    const data = snap.data();
-    if (!data) return DEFAULT_CON_CONTENT;
-    return {...readSections(data), settings: {published: true}};
+    const snap = await getDoc(doc(getFirebaseDb(), 'conContent', 'main'));
+    return readConContent(snap.data());
 }, DEFAULT_CON_CONTENT);
 
 const draftCache = createValueCache<ConContent>('con content draft', async () => {
@@ -324,13 +325,14 @@ export function useConContent(): ConContentRead {
     const {profile, loading: authLoading} = useAuth();
     const canPreview = !!profile && hasPermission(profile.group, 'staff');
 
-    const pub = publicCache.useValue(!authLoading && !canPreview);
+    const prerendered = usePrerendered('conContent');
+    const pub = publicCache.useValue(!authLoading && !canPreview, prerendered);
     const draft = draftCache.useValue(!authLoading && canPreview);
     const chosen = canPreview ? draft : pub;
 
     return {
         content: chosen.value,
-        loading: authLoading || chosen.loading,
+        loading: (authLoading && !prerendered) || chosen.loading,
         failed: chosen.error !== null,
     };
 }
